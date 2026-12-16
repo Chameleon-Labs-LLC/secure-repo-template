@@ -286,7 +286,7 @@ An agent MAY merge a PR only when **all** of these hold for the **exact head SHA
      --jq '.check_runs[]|select(.name=="CodeRabbit")|.output.title' \
      | grep . || echo "NO CodeRabbit check on $SHA -- NOT reviewed"
    ```
-   Recover an unreviewed head with the comment `@coderabbitai full review`. A plain `@coderabbitai review` is incremental and does nothing on a head it already recorded. `@coderabbitai rate limit` says when reviews are available again.
+   Recover a head whose review failed, was cancelled or was skipped when you wanted one with the comment `@coderabbitai full review`. A plain `@coderabbitai review` is incremental and does nothing on a head it already recorded. After a rate limit, `@coderabbitai rate limit` says when reviews are available again; then comment `@coderabbitai review`.
    If the check never appears, the PR is not reviewed: recover as above. There is no timeout that makes an installed CodeRabbit optional; only the owner does, by turning automatic reviews off in the dashboard.
 3. **Greptile** (where `.greptile/config.json` exists and the app is installed): it reviews on open only, and is **not a gate**: it may run out of credits, and it doesn't re-review pushes. When it has posted, read its inline comments and treat valid ones like any other finding:
    ```bash
