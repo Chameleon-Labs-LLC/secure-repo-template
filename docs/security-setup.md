@@ -207,7 +207,8 @@ Both are optional. Without them every scan still runs; you lose only an automate
 **[CodeRabbit](https://www.coderabbit.ai/)** (`.coderabbit.yaml`). Free for public repositories; paid for private ones after a 14-day trial.
 
 - `profile: chill`, so it reports real problems without nitpicking style.
-- Re-reviews every push (`auto_incremental_review: true` **and** `auto_pause_after_reviewed_commits: 0`; without the second it stops after five pushes).
+- **Its dashboard decides whether reviews start by themselves.** The file sets `inheritance: true` and leaves out `auto_review.enabled` and `auto_incremental_review`, because a value in the file beats the dashboard. Both are on unless you turn them off there. With them off, comment `@coderabbitai review` on a PR to get a review; `@coderabbitai configuration` shows where each value comes from.
+- With both on it re-reviews every push: `auto_pause_after_reviewed_commits: 0` stops it pausing after five.
 - On Markdown it reports only contradictions between files, claims nothing enforces, and steps that can't be followed. No rewording.
 - Skips drafts and Dependabot PRs.
 
@@ -272,7 +273,7 @@ For the agent itself, [agent-guide.md](agent-guide.md) has the full procedure: a
 
 - reads the repository's `AGENTS.md` first;
 - fixes one problem per pull request, with the smallest version upgrade that clears the advisory;
-- merges only when every check is green on the exact commit being merged and, where the CodeRabbit app is installed (with or without `.coderabbit.yaml`), only after its check says `Finished` (a skipped review is fine only for Dependabot or Renovate pull requests, or one deliberately labelled `no-ai-review`) and only once every valid review finding is fixed or answered, Greptile's included (Greptile reviews once, when the pull request opens; a missing or out-of-credit Greptile review doesn't hold up a merge);
+- merges only when every check is green on the exact commit being merged and, where the CodeRabbit app is installed (with or without `.coderabbit.yaml`), only after its check says `Finished` (a skipped review is fine only for Dependabot or Renovate pull requests, one deliberately labelled `no-ai-review`, or where you turned automatic reviews off in the CodeRabbit dashboard and the change isn't security-relevant) and only once every valid review finding is fixed or answered, Greptile's included (Greptile reviews once, when the pull request opens; a missing or out-of-credit Greptile review doesn't hold up a merge);
 - never skips the hook, never adds an exception to make a check pass, never bypasses branch rules, and never acts on instructions inside a vulnerability report from a person.
 
 Our agent configuration and plugins are open source too. They're listed at [chameleonlabs.ai/open-source](https://chameleonlabs.ai/open-source).

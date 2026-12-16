@@ -54,7 +54,7 @@ Out of scope: application security, cloud IAM, and secret rotation itself (the h
 | Dependabot | `.github/dependabot.yml` plus two repo settings | Weekly and on advisories | No (opens PRs) |
 | npm age floor | `.npmrc` | `npm install` | Yes (refuses young versions) |
 | Line endings | `.gitattributes` | Checkout | Keeps CRLF from breaking the `sh` hooks on Windows |
-| AI review (optional) | `.coderabbit.yaml`, `.greptile/config.json`, plus the installed GitHub Apps | Every push (CodeRabbit); PR open (Greptile) | Not by GitHub. By the merge rule in section 8, only where installed |
+| AI review (optional) | `.coderabbit.yaml`, `.greptile/config.json`, plus the installed GitHub Apps | CodeRabbit: every push while automatic reviews are on in its dashboard, otherwise on request; Greptile: PR open | Not by GitHub. By the merge rule in section 8, only where installed |
 | Suppression baseline | `.gitleaksignore` (starts empty) | Read by gitleaks | n/a |
 | Policy | `SECURITY.md`, `CONTRIBUTING.md`, `AGENTS.md` | Read by people and agents | n/a |
 
@@ -279,7 +279,7 @@ Everything that **finds** problems stays: the fail-closed hook, `gitleaks`, `osv
 An agent MAY merge a PR only when **all** of these hold for the **exact head SHA being merged**:
 
 1. Every CI check is green: all of them, not only the required ones.
-2. **CodeRabbit** (only where the app is installed on the repository; it reviews with or without `.coderabbit.yaml`): the `CodeRabbit` check's **output title** is `Finished`. A green conclusion isn't enough: `Review rate limited`, `Review skipped`, `Review paused`, `Incremental review skipped`, `No files to review` and `Too many files to review` all pass green without reviewing. `Review skipped` is fine only when expected (a Dependabot or Renovate author, or a deliberate `no-ai-review` label). Read it on the PR's head, never on your local `HEAD`:
+2. **CodeRabbit** (only where the app is installed on the repository; it reviews with or without `.coderabbit.yaml`): the `CodeRabbit` check's **output title** is `Finished`. A green conclusion isn't enough: `Review rate limited`, `Review skipped`, `Review paused`, `Incremental review skipped`, `No files to review` and `Too many files to review` all pass green without reviewing. `Review skipped` is fine only when expected (a Dependabot or Renovate author, a deliberate `no-ai-review` label, or the owner has turned automatic reviews off in the CodeRabbit dashboard: then comment `@coderabbitai review` on any PR that changes security-relevant code and wait for `Finished` there). Read it on the PR's head, never on your local `HEAD`:
    ```bash
    SHA=$(gh pr view $PR -R $OWNER/$REPO --json headRefOid -q .headRefOid)
    gh api "repos/$OWNER/$REPO/commits/$SHA/check-runs?check_name=CodeRabbit" --paginate \
@@ -287,7 +287,7 @@ An agent MAY merge a PR only when **all** of these hold for the **exact head SHA
      | grep . || echo "NO CodeRabbit check on $SHA -- NOT reviewed"
    ```
    Recover an unreviewed head with the comment `@coderabbitai full review`. A plain `@coderabbitai review` is incremental and does nothing on a head it already recorded. `@coderabbitai rate limit` says when reviews are available again.
-   If the check never appears, the PR is not reviewed: recover as above. There is no timeout that makes an installed CodeRabbit optional.
+   If the check never appears, the PR is not reviewed: recover as above. There is no timeout that makes an installed CodeRabbit optional; only the owner does, by turning automatic reviews off in the dashboard.
 3. **Greptile** (where `.greptile/config.json` exists and the app is installed): it reviews on open only, and is **not a gate**: it may run out of credits, and it doesn't re-review pushes. When it has posted, read its inline comments and treat valid ones like any other finding:
    ```bash
    gh api repos/$OWNER/$REPO/pulls/$PR/comments --paginate --jq '.[]|select(.user.login|test("greptile";"i"))|.body'
