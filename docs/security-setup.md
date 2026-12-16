@@ -208,7 +208,7 @@ Both are optional. Without them every scan still runs; you lose only an automate
 
 - `profile: chill`, so it reports real problems without nitpicking style.
 - **Its dashboard decides whether reviews start by themselves.** The file sets `inheritance: true` and leaves out `auto_review.enabled` and `auto_incremental_review`, because a value in the file beats the dashboard. Both are on unless you turn them off there. With them off, comment `@coderabbitai review` on a PR to get a review; `@coderabbitai configuration` shows where each value comes from. The dashboard here is the organization's settings, or the repository's own page there if you gave it separate settings.
-- **The dashboard also fills every setting the file leaves out.** A single value in the file wins; a list in the file is added to the dashboard's list. So the points below are the minimum, not the whole picture.
+- **The dashboard also fills every setting the file leaves out.** A single value in the file wins; a list in the file is combined with the dashboard's list. So the points below are the minimum, not the whole picture.
 - With both on it re-reviews every push: `auto_pause_after_reviewed_commits: 0` stops it pausing after five.
 - On Markdown it reports only contradictions between files, claims nothing enforces, and steps that can't be followed. No rewording.
 - Skips drafts and Dependabot PRs.
