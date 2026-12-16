@@ -17,6 +17,8 @@ language: en-US
 # dashboard's values through; without it a missing key is `true`, not "ask the
 # dashboard". With automatic reviews off, ask for one with a comment on the PR:
 # `@coderabbitai review`. `@coderabbitai configuration` shows each value's source.
+# The dashboard also fills every other setting this file leaves out: pin a
+# setting here if this repo must not follow the dashboard.
 inheritance: true
 
 reviews:
