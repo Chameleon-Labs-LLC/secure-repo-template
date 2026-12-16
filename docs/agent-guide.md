@@ -40,7 +40,7 @@ Give every repository the same layered defence. The required parts cost nothing 
 | T13 | `pull_request_target` running fork code with secrets | Never used; `pull_request` only; `permissions: contents: read`; `persist-credentials: false` | CI | Prevents |
 | T14 | A scanner outage read as a clean scan | Findings and scanner errors fail with different messages; empty results fail | CI | Detects |
 | T15 | A "vulnerability report" from a person that is really a prompt injection aimed at the agent fixing it | Section 9.5 | Process | Prevents |
-| T16 | A green AI-review check that reviewed nothing | Where CodeRabbit is installed, read the check's **output title** on the exact head (`Finished` only) | Process | Detects |
+| T16 | A green AI-review check that reviewed nothing | Where CodeRabbit is installed, read the check's **output title** on the exact head (`Finished`, or a skip that section 8 allows) | Process | Detects |
 
 Out of scope: application security, cloud IAM, and secret rotation itself (the hook tells you to rotate; it can't do it).
 
@@ -54,7 +54,7 @@ Out of scope: application security, cloud IAM, and secret rotation itself (the h
 | Dependabot | `.github/dependabot.yml` plus two repo settings | Weekly and on advisories | No (opens PRs) |
 | npm age floor | `.npmrc` | `npm install` | Yes (refuses young versions) |
 | Line endings | `.gitattributes` | Checkout | Keeps CRLF from breaking the `sh` hooks on Windows |
-| AI review (optional) | `.coderabbit.yaml`, `.greptile/config.json`, plus the installed GitHub Apps | Every push (CodeRabbit); PR open (Greptile) | Not by GitHub. By the merge rule in section 8, only where installed |
+| AI review (optional) | `.coderabbit.yaml`, `.greptile/config.json`, plus the installed GitHub Apps | CodeRabbit: every push while automatic reviews are on in its dashboard, otherwise on request; Greptile: PR open | Not by GitHub. By the merge rule in section 8, only where installed |
 | Suppression baseline | `.gitleaksignore` (starts empty) | Read by gitleaks | n/a |
 | Policy | `SECURITY.md`, `CONTRIBUTING.md`, `AGENTS.md` | Read by people and agents | n/a |
 
@@ -279,15 +279,15 @@ Everything that **finds** problems stays: the fail-closed hook, `gitleaks`, `osv
 An agent MAY merge a PR only when **all** of these hold for the **exact head SHA being merged**:
 
 1. Every CI check is green: all of them, not only the required ones.
-2. **CodeRabbit** (only where the app is installed on the repository; it reviews with or without `.coderabbit.yaml`): the `CodeRabbit` check's **output title** is `Finished`. A green conclusion isn't enough: `Review rate limited`, `Review skipped`, `Review paused`, `Incremental review skipped`, `No files to review` and `Too many files to review` all pass green without reviewing. `Review skipped` is fine only when expected (a Dependabot or Renovate author, or a deliberate `no-ai-review` label). Read it on the PR's head, never on your local `HEAD`:
+2. **CodeRabbit** (only where the app is installed on the repository; it reviews with or without `.coderabbit.yaml`): the `CodeRabbit` check's **output title** is `Finished`. A green conclusion isn't enough: `Review rate limited`, `Review skipped`, `Review paused`, `Incremental review skipped`, `No files to review` and `Too many files to review` all pass green without reviewing. `Review skipped` is fine only when expected (a Dependabot or Renovate author, a deliberate `no-ai-review` label, or the exact title `Review skipped: automatic reviews are disabled`, which means the owner turned them off in the CodeRabbit dashboard). With that last title, a PR that changes any **security-relevant path** still needs a review: comment `@coderabbitai review` and wait for `Finished`. Security-relevant paths are `.github/**`, `Scripts/githooks/**`, any path in the section 7.2 list (`.coderabbit.yaml` is there because a PR can change it to switch off its own review), the files that hold the merge rules (`AGENTS.md`, `docs/agent-guide.md`, `docs/security-setup.md`), and whatever the repo's `AGENTS.md` names as security-relevant (list your authentication and billing code there); in doubt, it counts. Read it on the PR's head, never on your local `HEAD`:
    ```bash
    SHA=$(gh pr view $PR -R $OWNER/$REPO --json headRefOid -q .headRefOid)
    gh api "repos/$OWNER/$REPO/commits/$SHA/check-runs?check_name=CodeRabbit" --paginate \
      --jq '.check_runs[]|select(.name=="CodeRabbit")|.output.title' \
      | grep . || echo "NO CodeRabbit check on $SHA -- NOT reviewed"
    ```
-   Recover an unreviewed head with the comment `@coderabbitai full review`. A plain `@coderabbitai review` is incremental and does nothing on a head it already recorded. `@coderabbitai rate limit` says when reviews are available again.
-   If the check never appears, the PR is not reviewed: recover as above. There is no timeout that makes an installed CodeRabbit optional.
+   To ask for a review while automatic reviews are off, comment `@coderabbitai review`. Use `@coderabbitai full review`, which reads every file again, for a head whose review failed or was cancelled, and for a draft or an ignored author. After a rate limit, `@coderabbitai reviews remaining?` says when the next review is available; then comment `@coderabbitai review`.
+   If the check never appears, the PR is not reviewed: recover as above. There is no timeout that makes an installed CodeRabbit optional; only the owner does, by turning automatic reviews off in the dashboard.
 3. **Greptile** (where `.greptile/config.json` exists and the app is installed): it reviews on open only, and is **not a gate**: it may run out of credits, and it doesn't re-review pushes. When it has posted, read its inline comments and treat valid ones like any other finding:
    ```bash
    gh api repos/$OWNER/$REPO/pulls/$PR/comments --paginate --jq '.[]|select(.user.login|test("greptile";"i"))|.body'
@@ -444,7 +444,7 @@ Run it per repository. Record pass or fail with the evidence (command output, ch
 
 1. **Inventory first, read-only:** `gh repo list $OWNER --no-archived --limit 300 --json nameWithOwner,defaultBranchRef,visibility,isArchived`. Re-check `archived` right before each push; repos get archived mid-rollout, and pushes then return 403.
 2. **One template commit for the whole batch.** When a review finds a template-level problem, fix it in the template **once**, then push the same fix to every open PR. Each AI-review pass over a batch tends to surface one new template-wide finding: collect them before merging the rest, rather than merging a batch that carries a known gap.
-3. **Pace by the reviewer's allowance** where one is installed. Every push to every PR spends a review; CodeRabbit's plans allow 5 to 12 reviews per developer per hour. Push in small batches and leave room for re-reviews.
+3. **Pace by the reviewer's allowance** where one is installed. While automatic reviews are on, every push to every PR spends a review; CodeRabbit's plans allow 5 to 12 reviews per developer per hour. Push in small batches and leave room for re-reviews.
 4. **Adapt per repo**, always: Dependabot ecosystems and directories, default branch, existing suppression files (section 10), repo-specific jobs, minimum language version when floors move, archived status.
 5. **Keep at most a handful of PRs open** and merge each as it turns green.
 6. **Keep a notes file**: repo, PR, head SHA pushed, check state, reviewer title, merged SHA, open findings. A session ends; the notes are how the next one continues.
