@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-16
+
+- CodeRabbit's automatic reviews are controlled from its dashboard, not from `.coderabbit.yaml`.
+
 ## [0.1.2] - 2026-11-20
 
 - Automatic merge commits and `git am` now run the same fail-closed gitleaks scan as `git commit`.
