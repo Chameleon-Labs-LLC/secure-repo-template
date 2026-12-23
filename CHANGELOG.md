@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-23
+
+- The setup guide now shows Greptile's current plans and prices, and no longer suggests its retired free Starter plan.
+
+AI-Model: claude-opus-5-6
+
 ## [0.1.3] - 2026-12-16
 
 - CodeRabbit's automatic reviews are controlled from its dashboard, not from `.coderabbit.yaml`.
